@@ -1,0 +1,12 @@
+# Documented, intentional architecture trade-offs for this public AWS reference template.
+# Genuine misconfigurations (public S3, unencrypted RDS, plaintext secrets, wide IAM) are NEVER ignored.
+
+# Public-facing web ALB intentionally serves internet traffic on ports 80/443 (protected by WAFv2).
+AVD-AWS-0053
+AVD-AWS-0107
+
+# Workloads in private subnets require outbound HTTPS via NAT Gateway / VPC Endpoints.
+AVD-AWS-0104
+
+# HTTP listener on port 80 performs an automatic 301 redirect to HTTPS (443) when ACM cert is provided.
+AVD-AWS-0054

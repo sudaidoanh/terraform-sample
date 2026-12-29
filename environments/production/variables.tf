@@ -63,6 +63,24 @@ variable "single_nat_gateway" {
   default     = false
 }
 
+variable "enable_s3_endpoint" {
+  description = "Enable S3 Gateway VPC Endpoint on private subnets."
+  type        = bool
+  default     = true
+}
+
+variable "vpc_interface_endpoints" {
+  description = "Optional AWS interface endpoints (e.g., ecr.api, ecr.dkr, secretsmanager, logs)."
+  type        = list(string)
+  default     = []
+}
+
+variable "enable_vpc_flow_logs" {
+  description = "Enable VPC Flow Logs streamed to CloudWatch."
+  type        = bool
+  default     = true
+}
+
 variable "alb_ingress_cidrs" {
   description = "CIDR blocks allowed to reach the public ALB."
   type        = list(string)
@@ -79,6 +97,18 @@ variable "alb_health_check_path" {
   description = "Health check path for the default ALB target group."
   type        = string
   default     = "/health"
+}
+
+variable "enable_waf" {
+  description = "Attach AWS WAFv2 (managed rules + rate limiting) to the ALB."
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit" {
+  description = "Maximum requests per 5-minute window per source IP."
+  type        = number
+  default     = 2000
 }
 
 variable "enable_deletion_protection" {
@@ -161,6 +191,13 @@ variable "ecs_services" {
     assign_public_ip = optional(bool, false)
     environment      = optional(map(string), {})
     secret_keys      = optional(map(string), {})
+    autoscaling = optional(object({
+      enabled             = optional(bool, false)
+      min_capacity        = optional(number, 1)
+      max_capacity        = optional(number, 4)
+      cpu_target_value    = optional(number, 70)
+      memory_target_value = optional(number, 80)
+    }), {})
     iam_policy_statements = optional(list(object({
       sid       = optional(string)
       effect    = optional(string, "Allow")
@@ -192,6 +229,39 @@ variable "rds_databases" {
     performance_insights_enabled    = optional(bool, false)
     parameter_group_name            = optional(string)
     enabled_cloudwatch_logs_exports = optional(list(string), ["postgresql", "upgrade"])
+  }))
+  default = {}
+}
+
+variable "elasticache_enabled" {
+  description = "Provision a private encrypted ElastiCache Redis cluster."
+  type        = bool
+  default     = false
+}
+
+variable "elasticache_node_type" {
+  description = "ElastiCache Redis node type."
+  type        = string
+  default     = "cache.t4g.micro"
+}
+
+variable "elasticache_num_nodes" {
+  description = "Number of ElastiCache Redis nodes (1 for staging, >=2 for production HA)."
+  type        = number
+  default     = 2
+}
+
+variable "sqs_queues" {
+  description = "Encrypted SQS queues with optional DLQs keyed by logical name."
+  type = map(object({
+    fifo_queue                  = optional(bool, false)
+    content_based_deduplication = optional(bool, true)
+    visibility_timeout_seconds  = optional(number, 60)
+    message_retention_seconds   = optional(number, 345600)
+    receive_wait_time_seconds   = optional(number, 10)
+    enable_dlq                  = optional(bool, true)
+    max_receive_count           = optional(number, 5)
+    dlq_retention_seconds       = optional(number, 1209600)
   }))
   default = {}
 }
@@ -234,4 +304,16 @@ variable "eks_node_groups" {
     disk_size      = optional(number, 50)
   }))
   default = {}
+}
+
+variable "observability_enabled" {
+  description = "Enable AWS-native CloudWatch Alarms, Dashboard, and SNS alerts."
+  type        = bool
+  default     = true
+}
+
+variable "alert_emails" {
+  description = "Optional list of email addresses for SNS alert notifications."
+  type        = list(string)
+  default     = []
 }

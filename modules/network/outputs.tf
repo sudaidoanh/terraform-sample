@@ -22,3 +22,13 @@ output "nat_gateway_ids" {
   value       = aws_nat_gateway.this[*].id
   description = "NAT gateway IDs."
 }
+
+output "s3_endpoint_id" {
+  value       = try(aws_vpc_endpoint.s3[0].id, null)
+  description = "S3 Gateway VPC Endpoint ID when enabled."
+}
+
+output "flow_log_id" {
+  value       = try(aws_flow_log.this[0].id, null)
+  description = "VPC Flow Log ID when enabled."
+}

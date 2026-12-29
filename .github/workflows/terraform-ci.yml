@@ -6,7 +6,9 @@ on:
   pull_request:
     paths:
       - "**/*.tf"
+      - "**/*.tftest.hcl"
       - "**/*.tfvars.example"
+      - ".tflint.hcl"
       - ".github/workflows/terraform-ci.yml"
   workflow_dispatch:
 
@@ -30,17 +32,61 @@ jobs:
       - name: Check Terraform formatting
         run: terraform fmt -check -recursive
 
-      - name: Validate staging environment
-        working-directory: environments/staging
+      - name: Validate environments and examples
         run: |
-          terraform init -backend=false -input=false
-          terraform validate
+          for dir in \
+            environments/staging \
+            environments/production \
+            examples/minimal-ecs-api \
+            examples/static-frontend \
+            examples/eks-baseline; do
+            echo "==> Validating $dir"
+            (cd "$dir" && terraform init -backend=false -input=false && terraform validate)
+          done
 
-      - name: Validate production environment
-        working-directory: environments/production
+  terraform-test:
+    name: Terraform Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Run mock-provider terraform tests
         run: |
-          terraform init -backend=false -input=false
-          terraform validate
+          for dir in \
+            modules/network \
+            modules/ecs \
+            modules/sqs \
+            modules/secrets \
+            environments/production; do
+            echo "==> Testing $dir"
+            (cd "$dir" && terraform init -backend=false -input=false && terraform test)
+          done
+
+  tflint:
+    name: TFLint (AWS Ruleset)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: "v0.54.0"
+
+      - name: Init TFLint plugins
+        run: tflint --init
+
+      - name: Run TFLint recursively
+        run: tflint --recursive --config="$(pwd)/.tflint.hcl"
 
   security-scan:
     name: IaC Security Scan (Trivy)
@@ -50,11 +96,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Run Trivy misconfiguration scan
+      - name: Run Trivy misconfiguration scan (fail on CRITICAL)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "config"
           scan-ref: "."
           severity: "CRITICAL,HIGH"
-          exit-code: "0"
+          exit-code: "1"
+          ignore-unfixed: false
           format: "table"

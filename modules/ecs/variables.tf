@@ -37,6 +37,12 @@ variable "enable_execute_command" {
   default     = false
 }
 
+variable "enable_deployment_circuit_breaker" {
+  type        = bool
+  description = "Enable ECS deployment circuit breaker with automatic rollback on failed deployments."
+  default     = true
+}
+
 variable "services" {
   description = "ECS Fargate services keyed by logical service name."
   type = map(object({
@@ -49,6 +55,13 @@ variable "services" {
     target_group_arn = optional(string)
     environment      = optional(map(string), {})
     secrets          = optional(map(string), {})
+    autoscaling = optional(object({
+      enabled             = optional(bool, false)
+      min_capacity        = optional(number, 1)
+      max_capacity        = optional(number, 4)
+      cpu_target_value    = optional(number, 70)
+      memory_target_value = optional(number, 80)
+    }), {})
     iam_policy_statements = optional(list(object({
       sid       = optional(string)
       effect    = optional(string, "Allow")

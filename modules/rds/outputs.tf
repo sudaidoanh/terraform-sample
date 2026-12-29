@@ -1,3 +1,8 @@
+output "database_identifiers" {
+  value       = { for key, db in aws_db_instance.this : key => db.identifier }
+  description = "RDS instance identifiers by logical key."
+}
+
 output "database_endpoints" {
   value       = { for key, db in aws_db_instance.this : key => db.endpoint }
   description = "Database endpoints by logical key."
