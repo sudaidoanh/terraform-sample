@@ -2,6 +2,13 @@
 
 All notable changes to this Terraform reference architecture are documented here.
 
+## [2.1.0](https://github.com/sudaidoanh/terraform-sample/compare/v2.0.0...v2.1.0) (2026-12-29)
+
+
+### Features
+
+* **verification:** Floci AWS & Azure live local verification, evidence & ECR/S3 fixes ([#1](https://github.com/sudaidoanh/terraform-sample/issues/1)) ([b9753cd](https://github.com/sudaidoanh/terraform-sample/commit/b9753cd6dc528a4d816383c3c90f920aa0cf803d))
+
 ## [v2.0.0] - 2026-12-29
 
 ### Added — Phase 2: Azure Reference Architecture (`azurerm ~> 4.0`)
