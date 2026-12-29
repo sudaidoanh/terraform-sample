@@ -103,8 +103,8 @@ flowchart TD
 │       ├── service-bus/           # TLS 1.2 Service Bus queues + Dead-Lettering
 │       └── storage/               # Private TLS 1.2 Storage Account (versioning, soft-delete)
 ├── scripts/
-│   ├── bootstrap-backend.ps1      # AWS S3 + DynamoDB remote state bootstrap
-│   └── bootstrap-azure-backend.ps1 # Azure Blob Storage remote state bootstrap
+│   ├── bootstrap-aws-backend.sh   # AWS S3 + DynamoDB remote state bootstrap (macOS/Linux/Git Bash)
+│   └── bootstrap-azure-backend.sh # Azure Blob Storage remote state bootstrap (macOS/Linux/Git Bash)
 ├── CHANGELOG.md
 ├── .tflint.hcl                    # Terraform + AWS + AzureRM TFLint rulesets
 └── Makefile
@@ -160,15 +160,21 @@ make validate
 make test
 ```
 
-### 2. Bootstrap Remote State
+### 2. Bootstrap Remote State (macOS / Linux / Git Bash)
 
 - **AWS (S3 + DynamoDB):**
-  ```powershell
-  .\scripts\bootstrap-backend.ps1 -BucketName "your-org-tfstate" -DynamoTableName "your-org-tflocks" -Region "ap-southeast-1"
+  ```bash
+  ./scripts/bootstrap-aws-backend.sh \
+    --bucket your-org-tfstate \
+    --table your-org-tflocks \
+    --region ap-southeast-1
   ```
 - **Azure (Blob Storage + Entra ID Auth):**
-  ```powershell
-  .\scripts\bootstrap-azure-backend.ps1 -ResourceGroup "your-org-tfstate-rg" -StorageAccount "yourorgtfstatest01" -Location "southeastasia"
+  ```bash
+  ./scripts/bootstrap-azure-backend.sh \
+    --resource-group your-org-tfstate-rg \
+    --storage-account yourorgtfstatest01 \
+    --location southeastasia
   ```
 
 ### 3. Plan an Environment (AWS or Azure)
