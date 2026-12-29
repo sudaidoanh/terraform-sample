@@ -7,7 +7,7 @@
 [![AzureRM Provider](https://img.shields.io/badge/AzureRM_Provider-~%3E4.0-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)](https://registry.terraform.io/providers/hashicorp/azurerm/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](./LICENSE)
 
-A production-grade, modular **Multi-Cloud Terraform Reference Architecture for AWS and Azure** (`v2.0.0`) featuring **24 hardened reusable modules** (15 AWS + 9 Azure), isolated environment state roots (`staging`/`production` & `azure-staging`/`azure-production`), **10 native `terraform test` suites** (`mock_provider "aws"` & `mock_provider "azurerm"`), **TFLint (AWS + AzureRM rulesets)**, **Trivy** CI security gates, **Infracost** PR estimation, and standalone runnable examples.
+A production-grade, modular **Multi-Cloud Terraform Reference Architecture for AWS and Azure** (`v2.0.0`) featuring **24 hardened reusable modules** (15 AWS + 9 Azure), isolated environment state roots (`staging`/`production` & `azure-staging`/`azure-production`), **12 native `terraform test` suites** (`mock_provider "aws"` & `mock_provider "azurerm"`), **live local Floci verification evidence (AWS + Azure)**, **TFLint (AWS + AzureRM rulesets)**, **Trivy** CI security gates, **Infracost** PR estimation, and standalone runnable examples.
 
 ---
 
@@ -65,7 +65,8 @@ flowchart TD
 
 - **Isolated Multi-Cloud State Roots:** Independent remote state roots for `staging`, `production` (AWS S3 + DynamoDB locking) and `azure-staging`, `azure-production` (Azure Blob Storage with Entra ID auth) minimize blast radius.
 - **Strongly Typed HCL & Validation:** Explicit `object(...)` / `map(...)` schemas with `validation` blocks (CIDR checks, immutable image tags, soft-delete ranges, HA minimum replica guardrails).
-- **10 Native `terraform test` Suites (Zero Cloud Credentials Needed):** Native `*.tftest.hcl` unit tests using `mock_provider "aws"` and `mock_provider "azurerm"` verify security defaults and production guardrails on every push.
+- **12 Native `terraform test` Suites (Zero Cloud Credentials Needed):** Native `*.tftest.hcl` unit tests (23 assertions) using `mock_provider "aws"` and `mock_provider "azurerm"` verify security defaults and production guardrails on every push.
+- **Live Local Multi-Cloud Verification (Floci):** Core AWS (`network`, `s3`, `sqs`, `secrets`, `ecr` — 31 resources) and Azure (`network`, `storage`, `key-vault`, `service-bus` — 14 resources) modules are verified end-to-end with live `terraform apply`, zero-drift re-apply, and SigV4 / ARM REST checks against local Floci emulators — see [Local Verification & Evidence](./docs/LOCAL_VERIFICATION.md).
 - **Zero Plaintext Secrets in State:** Both `modules/secrets` (AWS Secrets Manager) and `modules/azure/key-vault` (Azure RBAC Key Vault) provision containers and scoped IAM/RBAC grants only — secret payloads are populated out-of-band.
 - **Automated Multi-Cloud CI Guardrails:** GitHub Actions runs `terraform fmt`, `terraform validate`, `terraform test`, `tflint` (Terraform + AWS + AzureRM rulesets), `Trivy` security scanning, and optional `Infracost` PR breakdowns.
 
@@ -152,7 +153,7 @@ flowchart TD
 
 ## Quick Start
 
-### 1. Format, Validate & Run All 10 Native Unit Test Suites (No Cloud Account Needed)
+### 1. Format, Validate & Run All 12 Native Unit Test Suites (No Cloud Account Needed)
 
 ```bash
 make fmt-check
@@ -190,9 +191,22 @@ terraform plan -var-file=terraform.tfvars -out=tfplan
 
 ---
 
+## Live Local Verification & Evidence (Floci AWS + Floci Azure)
+
+Core AWS and Azure modules have been applied and verified live against local **Floci** emulators (`floci/floci` `:4566` and `floci/floci-az` `:4577`, executed sequentially) with zero drift on re-apply and live SigV4 / ARM REST assertions — while keeping all production security defaults intact.
+
+| AWS Live Apply (`31 resources`, 5 modules) | Azure Live ARM Security Checks (`14 resources`, 4 modules) |
+| :---: | :---: |
+| [![AWS Floci Live Apply](./docs/evidence/01-aws-floci-apply.png)](./docs/LOCAL_VERIFICATION.md#1-aws-live-verification-floci-aws-4566) | [![Azure Floci ARM Verify](./docs/evidence/04-azure-floci-verify.png)](./docs/LOCAL_VERIFICATION.md#2-azure-live-verification-floci-az-4577-tls-enabled) |
+
+See the full **[Local Verification Guide, Compatibility Matrix & All 5 Evidence Captures](./docs/LOCAL_VERIFICATION.md)**.
+
+---
+
 ## Documentation
 
 - [Architecture & Layering Guide](./docs/ARCHITECTURE.md)
+- [Local Multi-Cloud Verification & Evidence (Floci)](./docs/LOCAL_VERIFICATION.md)
 - [Remote State & Locking Setup](./docs/REMOTE_STATE.md)
 - [GitHub Actions OIDC CI/CD](./docs/ci/GITHUB_ACTIONS.md)
 - [Release Changelog](./CHANGELOG.md)
