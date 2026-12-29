@@ -15,9 +15,12 @@ validate:
 	@for dir in \
 		environments/staging \
 		environments/production \
+		environments/azure-staging \
+		environments/azure-production \
 		examples/minimal-ecs-api \
 		examples/static-frontend \
-		examples/eks-baseline; do \
+		examples/eks-baseline \
+		examples/azure-container-api; do \
 		echo "==> Validating $$dir"; \
 		(cd $$dir && terraform init -backend=false -input=false >/dev/null && terraform validate); \
 	done
@@ -28,7 +31,12 @@ test:
 		modules/ecs \
 		modules/sqs \
 		modules/secrets \
-		environments/production; do \
+		environments/production \
+		modules/azure/network \
+		modules/azure/key-vault \
+		modules/azure/storage \
+		modules/azure/service-bus \
+		environments/azure-production; do \
 		echo "==> Testing $$dir"; \
 		(cd $$dir && terraform init -backend=false -input=false >/dev/null && terraform test); \
 	done

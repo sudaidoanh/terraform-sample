@@ -1,15 +1,19 @@
-# AWS Terraform Reference Architecture
+# Multi-Cloud Terraform Reference Architecture (AWS + Azure)
 
 [![Terraform CI](https://github.com/sudaidoanh/terraform-sample/actions/workflows/terraform-ci.yml/badge.svg)](https://github.com/sudaidoanh/terraform-sample/actions/workflows/terraform-ci.yml)
+[![Release](https://img.shields.io/badge/Release-v2.0.0-053758?style=flat-square)](https://github.com/sudaidoanh/terraform-sample/releases)
 [![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.6-7B42BC?style=flat-square&logo=terraform&logoColor=white)](https://developer.hashicorp.com/terraform)
 [![AWS Provider](https://img.shields.io/badge/AWS_Provider-~%3E5.0-FF9900?style=flat-square&logo=amazonwebservices&logoColor=white)](https://registry.terraform.io/providers/hashicorp/aws/latest)
+[![AzureRM Provider](https://img.shields.io/badge/AzureRM_Provider-~%3E4.0-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)](https://registry.terraform.io/providers/hashicorp/azurerm/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](./LICENSE)
 
-A production-grade, modular **Terraform reference architecture for AWS** built with isolated environment state roots (`staging` and `production`), **15 hardened reusable modules**, native **`terraform test`** suites (mock AWS provider), **TFLint + Trivy** CI guardrails, **Infracost** PR estimation, and standalone runnable examples.
+A production-grade, modular **Multi-Cloud Terraform Reference Architecture for AWS and Azure** (`v2.0.0`) featuring **24 hardened reusable modules** (15 AWS + 9 Azure), isolated environment state roots (`staging`/`production` & `azure-staging`/`azure-production`), **10 native `terraform test` suites** (`mock_provider "aws"` & `mock_provider "azurerm"`), **TFLint (AWS + AzureRM rulesets)**, **Trivy** CI security gates, **Infracost** PR estimation, and standalone runnable examples.
 
 ---
 
 ## Architecture Overview
+
+### AWS Reference Architecture (`v1.0.0`)
 
 ```mermaid
 flowchart TD
@@ -35,19 +39,35 @@ flowchart TD
     VPC --> Obs["AWS-Native Observability\nCloudWatch Alarms · Dashboard · SNS"]
 ```
 
+### Azure Reference Architecture (`v2.0.0`)
+
+```mermaid
+flowchart TD
+    Users["End Users & API Clients"] --> Ingress["HTTPS-Only Ingress\nTLS 1.2+ · Managed Identity"]
+
+    subgraph VNet["Azure VNet (Delegated Subnets · NAT Gateway · Private DNS Zones)"]
+        direction LR
+        Ingress --> ACA["Azure Container Apps\nVNet-Integrated · Replica Scaling"]
+        ACA --> PG[("PostgreSQL 16 Flexible\nPrivate · TLS · Zone-Redundant HA")]
+        ACA --> Redis[("Azure Cache for Redis\nTLS 1.2 · Entra ID Auth")]
+        ACA --> SB["Azure Service Bus\nWorkload Queues + Dead-Letter"]
+        ACA --> Blob[("Private Storage Account\nTLS 1.2 · Versioned · RBAC")]
+        ACA --> KV["Azure Key Vault\nRBAC · Purge Protection · Deny ACL"]
+    end
+
+    ACR["Azure Container Registry\nAdmin Disabled · AcrPull RBAC"] --> ACA
+    VNet --> Mon["Azure Observability\nLog Analytics · App Insights · Alerts"]
+```
+
 ---
 
 ## Engineering Highlights
 
-- **Isolated Environment Roots:** `environments/staging` and `environments/production` each own an independent remote state file (S3 + DynamoDB locking) to isolate blast radius.
-- **Strongly Typed HCL & Validation:** Explicit `object(...)` / `map(...)` schemas with `validation` blocks across modules and roots.
-- **Automated `terraform test` Suites:** Native `*.tftest.hcl` unit tests using `mock_provider "aws"` verify security defaults, CIDR validation, ECS circuit breaker/autoscaling, SQS DLQs, and production guardrails on every push — without requiring AWS credentials.
-- **Zero Plaintext Secrets in State:** `modules/secrets` provisions AWS Secrets Manager containers and scoped IAM access only; secret values are populated out-of-band.
-- **Cost & Reliability Built In:**
-  - Free **S3 Gateway Endpoint** and optional **AWS Interface Endpoints** (`ecr.api`, `ecr.dkr`, `secretsmanager`, `logs`) cut NAT Gateway transfer costs.
-  - **ECS Deployment Circuit Breaker** with automatic rollback + CPU/Memory target-tracking Auto Scaling.
-  - **AWS-Native Observability** (CloudWatch Alarms, Dashboard, encrypted SNS alerts) + **AWS WAFv2** edge protection.
-  - **GitHub Actions CI** running `terraform fmt`, `terraform validate`, `terraform test`, `tflint` (AWS ruleset), `Trivy` security scan, and optional `Infracost` PR breakdowns.
+- **Isolated Multi-Cloud State Roots:** Independent remote state roots for `staging`, `production` (AWS S3 + DynamoDB locking) and `azure-staging`, `azure-production` (Azure Blob Storage with Entra ID auth) minimize blast radius.
+- **Strongly Typed HCL & Validation:** Explicit `object(...)` / `map(...)` schemas with `validation` blocks (CIDR checks, immutable image tags, soft-delete ranges, HA minimum replica guardrails).
+- **10 Native `terraform test` Suites (Zero Cloud Credentials Needed):** Native `*.tftest.hcl` unit tests using `mock_provider "aws"` and `mock_provider "azurerm"` verify security defaults and production guardrails on every push.
+- **Zero Plaintext Secrets in State:** Both `modules/secrets` (AWS Secrets Manager) and `modules/azure/key-vault` (Azure RBAC Key Vault) provision containers and scoped IAM/RBAC grants only — secret payloads are populated out-of-band.
+- **Automated Multi-Cloud CI Guardrails:** GitHub Actions runs `terraform fmt`, `terraform validate`, `terraform test`, `tflint` (Terraform + AWS + AzureRM rulesets), `Trivy` security scanning, and optional `Infracost` PR breakdowns.
 
 ---
 
@@ -56,50 +76,45 @@ flowchart TD
 ```text
 .
 ├── .github/workflows/
-│   ├── terraform-ci.yml        # fmt, validate, terraform test, tflint & Trivy
-│   ├── terraform-plan.yml      # OIDC manual plan per environment
-│   ├── terraform-apply.yml     # OIDC protected apply per environment
-│   └── infracost.yml           # Optional PR cost breakdown (when API key is set)
+│   ├── terraform-ci.yml           # fmt, validate, terraform test, tflint (AWS+Azure) & Trivy
+│   ├── terraform-plan.yml         # OIDC manual plan per environment
+│   ├── terraform-apply.yml        # OIDC protected apply per environment
+│   └── infracost.yml              # Optional PR cost breakdown
 ├── environments/
-│   ├── staging/                # Cost-optimized staging root + tests & tfvars example
-│   └── production/             # HA production root + guardrail tests & tfvars example
+│   ├── staging/                   # AWS staging root (S3 + DynamoDB state)
+│   ├── production/                # AWS HA production root + guardrail tests
+│   ├── azure-staging/             # Azure staging root (Blob Storage Entra ID state)
+│   └── azure-production/          # Azure HA Zone-Redundant production root + guardrail tests
 ├── examples/
-│   ├── minimal-ecs-api/        # Minimal VPC + ALB + ECS Fargate API with autoscaling
-│   ├── static-frontend/        # Standalone private S3 + CloudFront OAC SPA
-│   └── eks-baseline/           # Private multi-AZ EKS cluster baseline
-├── modules/                    # 15 single-responsibility reusable AWS modules
-│   ├── alb/                    # ALB, IP target group, invalid-header drop & TLS 1.3
-│   ├── dns/                    # Route 53 hosted zone & ALB alias records
-│   ├── ecr/                    # Encrypted ECR repositories & lifecycle retention
-│   ├── ecs/                    # ECS Fargate, circuit breaker, autoscaling & scoped IAM
-│   ├── eks/                    # Amazon EKS cluster & managed node groups
-│   ├── elasticache/            # Private encrypted Redis (TLS + Multi-AZ failover)
-│   ├── network/                # Multi-AZ VPC, NAT, S3/Interface endpoints & Flow Logs
-│   ├── observability/          # CloudWatch Alarms, Dashboard & encrypted SNS alerts
-│   ├── rds/                    # Private encrypted RDS (PostgreSQL/MySQL/MariaDB)
-│   ├── s3/                     # Private encrypted & versioned S3 buckets
-│   ├── secrets/                # Secrets Manager containers (no plaintext in state)
-│   ├── security/               # Shared edge security groups
-│   ├── sqs/                    # Encrypted Standard/FIFO SQS queues + DLQs
-│   ├── static-site/            # Private S3 + CloudFront OAC (CachingOptimized)
-│   └── waf/                    # AWS WAFv2 (managed rule sets + IP rate limiting)
+│   ├── minimal-ecs-api/           # AWS minimal VPC + ALB + ECS Fargate API
+│   ├── static-frontend/           # AWS private S3 + CloudFront OAC SPA
+│   ├── eks-baseline/              # AWS private multi-AZ EKS cluster baseline
+│   └── azure-container-api/       # Azure VNet + Key Vault + Observability + Container Apps
+├── modules/
+│   ├── alb/ ... waf/              # 15 hardened AWS modules (v1.0.0)
+│   └── azure/                     # 9 hardened Azure modules (v2.0.0)
+│       ├── container-apps/        # Container Apps Environment, Managed Identity & services
+│       ├── container-registry/    # ACR (admin disabled, Premium retention, AcrPull RBAC)
+│       ├── key-vault/             # RBAC Key Vault (purge protection, Deny ACL, no state secrets)
+│       ├── network/               # VNet, delegated subnets, NSG, NAT Gateway, Private DNS Zones
+│       ├── observability/         # Log Analytics, Application Insights & Monitor Metric Alerts
+│       ├── postgresql/            # Private PostgreSQL 16 Flexible Server (TLS, Zone-Redundant HA)
+│       ├── redis/                 # TLS 1.2 Azure Cache for Redis (Entra ID auth)
+│       ├── service-bus/           # TLS 1.2 Service Bus queues + Dead-Lettering
+│       └── storage/               # Private TLS 1.2 Storage Account (versioning, soft-delete)
 ├── scripts/
-│   └── bootstrap-backend.ps1   # One-time S3 state bucket & DynamoDB lock bootstrap
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── REMOTE_STATE.md
-│   └── ci/GITHUB_ACTIONS.md
-├── .tflint.hcl
-├── .terraform-docs.yml
-├── .pre-commit-config.yaml
-├── .trivyignore
-├── Makefile
-└── LICENSE
+│   ├── bootstrap-backend.ps1      # AWS S3 + DynamoDB remote state bootstrap
+│   └── bootstrap-azure-backend.ps1 # Azure Blob Storage remote state bootstrap
+├── CHANGELOG.md
+├── .tflint.hcl                    # Terraform + AWS + AzureRM TFLint rulesets
+└── Makefile
 ```
 
 ---
 
-## Module Catalog (15 AWS Modules)
+## Module Catalog
+
+### AWS Modules (15)
 
 | Module | Responsibility | Key Security / Reliability Defaults |
 | :--- | :--- | :--- |
@@ -119,15 +134,25 @@ flowchart TD
 | [`modules/eks`](./modules/eks) | Optional Kubernetes cluster & node groups | Private subnets, full 5-type control-plane audit logging |
 | [`modules/observability`](./modules/observability) | AWS-native monitoring & alerting | Encrypted SNS topic, ALB/ECS/RDS CloudWatch Alarms & Overview Dashboard |
 
+### Azure Modules (9) — *New in `v2.0.0`*
+
+| Module | Responsibility | Key Security / Reliability Defaults |
+| :--- | :--- | :--- |
+| [`modules/azure/network`](./modules/azure/network) | Segmented VNet, delegated subnets, NSG, NAT & Private DNS | CIDR validation, Container Apps & PostgreSQL delegation, deny-default NSG |
+| [`modules/azure/container-apps`](./modules/azure/container-apps) | Container Apps Environment, Managed Identity & services | VNet-integrated, HTTPS-only ingress, immutable tag validation, replica scaling |
+| [`modules/azure/container-registry`](./modules/azure/container-registry) | Azure Container Registry (ACR) | `admin_enabled = false`, anonymous pull disabled, scoped `AcrPull` RBAC |
+| [`modules/azure/postgresql`](./modules/azure/postgresql) | Private PostgreSQL 16 Flexible Server | `public_network_access_enabled = false`, `require_secure_transport = ON`, Zone-Redundant HA |
+| [`modules/azure/redis`](./modules/azure/redis) | Azure Cache for Redis | `non_ssl_port_enabled = false`, TLS 1.2, Entra ID auth, private default |
+| [`modules/azure/service-bus`](./modules/azure/service-bus) | Async Service Bus Namespace & workload queues | TLS 1.2, Entra ID auth default, dead-lettering on message expiration |
+| [`modules/azure/storage`](./modules/azure/storage) | Private Storage Account & blob containers | HTTPS-only, TLS 1.2, `allow_nested_items_to_be_public = false`, versioning & soft-delete |
+| [`modules/azure/key-vault`](./modules/azure/key-vault) | Azure Key Vault secret store | `rbac_authorization_enabled = true`, purge protection, Deny ACL, zero plaintext in state |
+| [`modules/azure/observability`](./modules/azure/observability) | Log Analytics, Application Insights & Alerts | Retention `>= 30d`, Action Group, PostgreSQL CPU & Service Bus DLQ metric alerts |
+
 ---
 
 ## Quick Start
 
-### Prerequisites
-- [Terraform](https://developer.hashicorp.com/terraform/install) `>= 1.6.0` (`>= 1.7.0` for `terraform test` mock providers)
-- Optional local dev tools: `tflint`, `terraform-docs`, `pre-commit`
-
-### 1. Format, Validate & Run Native Unit Tests (No AWS Account Needed)
+### 1. Format, Validate & Run All 10 Native Unit Test Suites (No Cloud Account Needed)
 
 ```bash
 make fmt-check
@@ -135,19 +160,21 @@ make validate
 make test
 ```
 
-### 2. Bootstrap Remote State (One-Time Setup)
+### 2. Bootstrap Remote State
 
-```powershell
-.\scripts\bootstrap-backend.ps1 `
-  -BucketName "your-org-terraform-state" `
-  -DynamoTableName "your-org-terraform-locks" `
-  -Region "ap-southeast-1"
-```
+- **AWS (S3 + DynamoDB):**
+  ```powershell
+  .\scripts\bootstrap-backend.ps1 -BucketName "your-org-tfstate" -DynamoTableName "your-org-tflocks" -Region "ap-southeast-1"
+  ```
+- **Azure (Blob Storage + Entra ID Auth):**
+  ```powershell
+  .\scripts\bootstrap-azure-backend.ps1 -ResourceGroup "your-org-tfstate-rg" -StorageAccount "yourorgtfstatest01" -Location "southeastasia"
+  ```
 
-### 3. Configure & Plan an Environment
+### 3. Plan an Environment (AWS or Azure)
 
 ```bash
-cd environments/staging
+cd environments/azure-staging   # or environments/staging
 cp backend.hcl.example backend.hcl
 cp terraform.tfvars.example terraform.tfvars
 
@@ -162,6 +189,7 @@ terraform plan -var-file=terraform.tfvars -out=tfplan
 - [Architecture & Layering Guide](./docs/ARCHITECTURE.md)
 - [Remote State & Locking Setup](./docs/REMOTE_STATE.md)
 - [GitHub Actions OIDC CI/CD](./docs/ci/GITHUB_ACTIONS.md)
+- [Release Changelog](./CHANGELOG.md)
 
 ---
 

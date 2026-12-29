@@ -1,0 +1,5 @@
+resource_group_name  = "your-org-tfstate-rg"
+storage_account_name = "yourorgtfstatest01"
+container_name       = "tfstate"
+key                  = "azure-production/terraform.tfstate"
+use_azuread_auth     = true

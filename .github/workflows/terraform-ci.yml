@@ -32,14 +32,17 @@ jobs:
       - name: Check Terraform formatting
         run: terraform fmt -check -recursive
 
-      - name: Validate environments and examples
+      - name: Validate environments and examples (AWS & Azure)
         run: |
           for dir in \
             environments/staging \
             environments/production \
+            environments/azure-staging \
+            environments/azure-production \
             examples/minimal-ecs-api \
             examples/static-frontend \
-            examples/eks-baseline; do
+            examples/eks-baseline \
+            examples/azure-container-api; do
             echo "==> Validating $dir"
             (cd "$dir" && terraform init -backend=false -input=false && terraform validate)
           done
@@ -57,20 +60,25 @@ jobs:
         with:
           terraform_version: "1.9.8"
 
-      - name: Run mock-provider terraform tests
+      - name: Run mock-provider terraform tests (AWS & Azure)
         run: |
           for dir in \
             modules/network \
             modules/ecs \
             modules/sqs \
             modules/secrets \
-            environments/production; do
+            environments/production \
+            modules/azure/network \
+            modules/azure/key-vault \
+            modules/azure/storage \
+            modules/azure/service-bus \
+            environments/azure-production; do
             echo "==> Testing $dir"
             (cd "$dir" && terraform init -backend=false -input=false && terraform test)
           done
 
   tflint:
-    name: TFLint (AWS Ruleset)
+    name: TFLint (AWS & Azure Rulesets)
     runs-on: ubuntu-latest
 
     steps:

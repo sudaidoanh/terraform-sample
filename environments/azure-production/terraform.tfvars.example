@@ -1,0 +1,12 @@
+project          = "tfref"
+environment      = "production"
+location         = "southeastasia"
+owner            = "platform-team"
+tenant_id        = "00000000-0000-0000-0000-000000000000"
+name_suffix      = "prd01"
+api_image        = "mcr.microsoft.com/k8se/quickstart:1.0.0"
+api_min_replicas = 2
+alert_email      = "ops@example.com"
+
+# Supply via environment variable (never commit):
+# export TF_VAR_postgresql_admin_password="<strong-password>"
