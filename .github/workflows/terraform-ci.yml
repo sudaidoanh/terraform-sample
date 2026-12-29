@@ -4,12 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths:
-      - "**/*.tf"
-      - "**/*.tftest.hcl"
-      - "**/*.tfvars.example"
-      - ".tflint.hcl"
-      - ".github/workflows/terraform-ci.yml"
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -65,6 +60,8 @@ jobs:
           for dir in \
             modules/network \
             modules/ecs \
+            modules/ecr \
+            modules/s3 \
             modules/sqs \
             modules/secrets \
             environments/production \

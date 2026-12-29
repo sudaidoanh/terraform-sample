@@ -29,6 +29,8 @@ test:
 	@for dir in \
 		modules/network \
 		modules/ecs \
+		modules/ecr \
+		modules/s3 \
 		modules/sqs \
 		modules/secrets \
 		environments/production \

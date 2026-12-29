@@ -1,7 +1,7 @@
 resource "aws_ecr_repository" "this" {
   for_each = var.repositories
 
-  name                 = try(each.value.name, "${var.name_prefix}/${each.key}")
+  name                 = coalesce(try(each.value.name, null), "${var.name_prefix}/${each.key}")
   image_tag_mutability = each.value.image_tag_mutability
   force_delete         = each.value.force_delete
 
@@ -14,7 +14,7 @@ resource "aws_ecr_repository" "this" {
   }
 
   tags = merge(var.tags, {
-    Name = try(each.value.name, "${var.name_prefix}/${each.key}")
+    Name = coalesce(try(each.value.name, null), "${var.name_prefix}/${each.key}")
   })
 }
 
