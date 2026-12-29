@@ -9,12 +9,12 @@ locals {
 resource "aws_s3_bucket" "this" {
   for_each = local.buckets
 
-  bucket        = try(each.value.name, "${var.name_prefix}-${each.key}")
-  force_destroy = try(each.value.force_destroy, var.force_destroy)
+  bucket        = coalesce(try(each.value.name, null), "${var.name_prefix}-${each.key}")
+  force_destroy = coalesce(try(each.value.force_destroy, null), var.force_destroy)
 
   tags = merge(var.tags, {
-    Name    = try(each.value.name, "${var.name_prefix}-${each.key}")
-    Purpose = try(each.value.purpose, each.key)
+    Name    = coalesce(try(each.value.name, null), "${var.name_prefix}-${each.key}")
+    Purpose = coalesce(try(each.value.purpose, null), each.key)
   })
 }
 
