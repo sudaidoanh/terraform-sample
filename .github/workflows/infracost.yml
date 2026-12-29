@@ -13,19 +13,28 @@ permissions:
 jobs:
   infracost:
     name: Cost Estimate (PR)
-    if: ${{ secrets.INFRACOST_API_KEY != '' }}
     runs-on: ubuntu-latest
 
+    env:
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+
     steps:
+      - name: Skip when INFRACOST_API_KEY is not configured
+        if: env.INFRACOST_API_KEY == ''
+        run: echo "INFRACOST_API_KEY secret is not set; skipping Infracost estimate."
+
       - name: Checkout
+        if: env.INFRACOST_API_KEY != ''
         uses: actions/checkout@v4
 
       - name: Setup Infracost
+        if: env.INFRACOST_API_KEY != ''
         uses: infracost/actions/setup@v3
         with:
           api-key: ${{ secrets.INFRACOST_API_KEY }}
 
       - name: Generate Infracost JSON (production)
+        if: env.INFRACOST_API_KEY != ''
         run: |
           infracost breakdown \
             --path=environments/production \
@@ -34,6 +43,7 @@ jobs:
             --out-file=/tmp/infracost.json
 
       - name: Post cost comment on PR
+        if: env.INFRACOST_API_KEY != ''
         run: |
           infracost comment github \
             --path=/tmp/infracost.json \
