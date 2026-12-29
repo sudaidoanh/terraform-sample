@@ -4,12 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths:
-      - "**/*.tf"
-      - "**/*.tftest.hcl"
-      - "**/*.tfvars.example"
-      - ".tflint.hcl"
-      - ".github/workflows/terraform-ci.yml"
+    branches: [main]
   workflow_dispatch:
 
 permissions:

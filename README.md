@@ -1,13 +1,13 @@
 # Multi-Cloud Terraform Reference Architecture (AWS + Azure)
 
 [![Terraform CI](https://github.com/sudaidoanh/terraform-sample/actions/workflows/terraform-ci.yml/badge.svg)](https://github.com/sudaidoanh/terraform-sample/actions/workflows/terraform-ci.yml)
-[![Release](https://img.shields.io/badge/Release-v2.0.0-053758?style=flat-square)](https://github.com/sudaidoanh/terraform-sample/releases)
+[![Release](https://img.shields.io/github/v/release/sudaidoanh/terraform-sample?style=flat-square&color=053758)](https://github.com/sudaidoanh/terraform-sample/releases)
 [![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.6-7B42BC?style=flat-square&logo=terraform&logoColor=white)](https://developer.hashicorp.com/terraform)
 [![AWS Provider](https://img.shields.io/badge/AWS_Provider-~%3E5.0-FF9900?style=flat-square&logo=amazonwebservices&logoColor=white)](https://registry.terraform.io/providers/hashicorp/aws/latest)
 [![AzureRM Provider](https://img.shields.io/badge/AzureRM_Provider-~%3E4.0-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)](https://registry.terraform.io/providers/hashicorp/azurerm/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](./LICENSE)
 
-A production-grade, modular **Multi-Cloud Terraform Reference Architecture for AWS and Azure** (`v2.0.0`) featuring **24 hardened reusable modules** (15 AWS + 9 Azure), isolated environment state roots (`staging`/`production` & `azure-staging`/`azure-production`), **12 native `terraform test` suites** (`mock_provider "aws"` & `mock_provider "azurerm"`), **live local Floci verification evidence (AWS + Azure)**, **TFLint (AWS + AzureRM rulesets)**, **Trivy** CI security gates, **Infracost** PR estimation, and standalone runnable examples.
+A production-grade, modular **Multi-Cloud Terraform Reference Architecture for AWS and Azure** featuring **24 hardened reusable modules** (15 AWS + 9 Azure), isolated environment state roots (`staging`/`production` & `azure-staging`/`azure-production`), **12 native `terraform test` suites** (`mock_provider "aws"` & `mock_provider "azurerm"`), **live local Floci verification evidence (AWS + Azure)**, **TFLint (AWS + AzureRM rulesets)**, **Trivy** CI security gates, **Infracost** PR estimation, and standalone runnable examples.
 
 ---
 
