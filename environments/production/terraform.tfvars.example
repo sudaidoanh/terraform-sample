@@ -1,0 +1,84 @@
+project     = "acme-platform"
+environment = "production"
+aws_region  = "ap-southeast-1"
+owner       = "platform-team"
+cost_center = "engineering"
+
+vpc_cidr             = "10.30.0.0/16"
+public_subnet_cidrs  = ["10.30.1.0/24", "10.30.2.0/24", "10.30.3.0/24"]
+private_subnet_cidrs = ["10.30.11.0/24", "10.30.12.0/24", "10.30.13.0/24"]
+single_nat_gateway   = false
+
+alb_certificate_arn        = "arn:aws:acm:ap-southeast-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+alb_health_check_path      = "/health"
+enable_deletion_protection = true
+
+ecr_repositories = {
+  api = {
+    image_tag_mutability = "IMMUTABLE"
+    scan_on_push         = true
+    force_delete         = false
+    lifecycle_policy = {
+      max_image_count = 60
+    }
+  }
+}
+
+s3_buckets = {
+  uploads = { purpose = "user-uploads" }
+  logs    = { purpose = "audit-logs" }
+}
+
+# Secret containers only — populate values out-of-band via AWS CLI, CI/CD, or Vault.
+secrets = {
+  "api/app-secret" = {
+    description             = "Application signing secret for production API"
+    recovery_window_in_days = 30
+  }
+  "api/database-url" = {
+    description             = "Database connection URI for production API"
+    recovery_window_in_days = 30
+  }
+}
+
+ecs_enable_execute_command = false
+ecs_services = {
+  api = {
+    image          = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/acme-platform-production/api:1.0.0"
+    cpu            = 512
+    memory         = 1024
+    container_port = 8080
+    desired_count  = 2
+    environment = {
+      APP_ENV = "production"
+    }
+    secret_keys = {
+      APP_SECRET   = "api/app-secret"
+      DATABASE_URL = "api/database-url"
+    }
+  }
+}
+
+rds_databases = {
+  primary = {
+    engine                       = "postgres"
+    engine_version               = "16"
+    instance_class               = "db.t4g.small"
+    allocated_storage            = 50
+    max_allocated_storage        = 500
+    database_name                = "app_production"
+    username                     = "app_admin"
+    multi_az                     = true
+    backup_retention_period      = 30
+    deletion_protection          = true
+    skip_final_snapshot          = false
+    performance_insights_enabled = true
+  }
+}
+
+static_sites = {
+  web = {
+    price_class   = "PriceClass_100"
+    force_destroy = false
+  }
+}

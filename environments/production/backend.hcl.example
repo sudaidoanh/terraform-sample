@@ -1,0 +1,5 @@
+bucket         = "example-terraform-state-bucket"
+key            = "aws/production/terraform.tfstate"
+region         = "ap-southeast-1"
+dynamodb_table = "example-terraform-locks"
+encrypt        = true

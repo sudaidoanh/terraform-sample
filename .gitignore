@@ -1,0 +1,30 @@
+# Terraform artifacts & local state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Environment-specific secrets & backend configs (commit *.example only)
+backend.hcl
+environments/**/backend.hcl
+environments/**/terraform.tfvars
+*.auto.tfvars
+*.auto.tfvars.json
+.env
+.env.*
+!.env.example
+
+# Local AI / agent tooling (keep public repository pure Terraform)
+.agents/
+.codex/
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+/graphify-out/
+docs/superpowers/

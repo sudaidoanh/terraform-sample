@@ -1,0 +1,82 @@
+project     = "acme-platform"
+environment = "staging"
+aws_region  = "ap-southeast-1"
+owner       = "platform-team"
+cost_center = "engineering"
+
+vpc_cidr             = "10.20.0.0/16"
+public_subnet_cidrs  = ["10.20.1.0/24", "10.20.2.0/24"]
+private_subnet_cidrs = ["10.20.11.0/24", "10.20.12.0/24"]
+single_nat_gateway   = true
+
+alb_health_check_path      = "/health"
+enable_deletion_protection = false
+
+ecr_repositories = {
+  api = {
+    image_tag_mutability = "IMMUTABLE"
+    scan_on_push         = true
+    force_delete         = true
+    lifecycle_policy = {
+      max_image_count = 20
+    }
+  }
+}
+
+s3_buckets = {
+  uploads = { purpose = "application-uploads" }
+  logs    = { purpose = "access-logs" }
+}
+
+# Secret containers only — populate values out-of-band via AWS CLI, CI/CD, or Vault.
+secrets = {
+  "api/app-secret" = {
+    description             = "Application signing secret for staging API"
+    recovery_window_in_days = 7
+  }
+  "api/database-url" = {
+    description             = "Database connection URI for staging API"
+    recovery_window_in_days = 7
+  }
+}
+
+ecs_enable_execute_command = true
+ecs_services = {
+  api = {
+    image          = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/acme-platform-staging/api:1.0.0-rc1"
+    cpu            = 256
+    memory         = 512
+    container_port = 8080
+    desired_count  = 1
+    environment = {
+      APP_ENV = "staging"
+    }
+    secret_keys = {
+      APP_SECRET   = "api/app-secret"
+      DATABASE_URL = "api/database-url"
+    }
+  }
+}
+
+rds_databases = {
+  primary = {
+    engine                  = "postgres"
+    engine_version          = "16"
+    instance_class          = "db.t4g.micro"
+    allocated_storage       = 20
+    max_allocated_storage   = 100
+    database_name           = "app_staging"
+    username                = "app_admin"
+    multi_az                = false
+    backup_retention_period = 7
+    deletion_protection     = false
+    skip_final_snapshot     = true
+  }
+}
+
+static_sites = {
+  web = {
+    price_class   = "PriceClass_100"
+    force_destroy = true
+  }
+}
